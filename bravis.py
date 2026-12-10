@@ -721,9 +721,14 @@ def toggle_assistant_window():
 
 
 def setup_hotkeys():
+    # Keep the window toggle independent so a failed shortcut registration does not
+    # disable the existing push-to-talk hooks.
     try:
         keyboard.add_hotkey("alt+shift", toggle_assistant_window, suppress=False,
                             trigger_on_release=True)
+    except Exception as e:
+        ui("error", f"Alt+Shift shortcut unavailable: {e}")
+    try:
         keyboard.hook_key(DICTATE_KEY, on_dictate_key, suppress=True)
         keyboard.hook(on_any_key)
     except Exception:
