@@ -31,6 +31,11 @@ if not exist .venv\Scripts\python.exe (
   exit /b
 )
 .venv\Scripts\python -m pip install --upgrade pip --disable-pip-version-check
+if errorlevel 1 (
+  echo Updating pip failed. Check your internet connection and run install.bat again.
+  pause
+  exit /b 1
+)
 .venv\Scripts\python -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 (
   echo Installing packages failed. Send a screenshot of this window to Claude.
@@ -41,6 +46,13 @@ if errorlevel 1 (
 rem ---------- 3. Speech model
 echo [3/5] Downloading the speech model chosen in settings.json, 75 to 500 MB...
 .venv\Scripts\python -c "from faster_whisper import WhisperModel; from settings import S; m=S.get('whisper_model','base.en'); print('Model:', m); WhisperModel(m, device='cpu', compute_type='int8'); print('Speech model ready')"
+if errorlevel 1 (
+  echo.
+  echo ERROR: The Bravis speech model could not be downloaded or loaded.
+  echo Check your internet connection and available disk space, then run install.bat again.
+  pause
+  exit /b 1
+)
 if errorlevel 1 (
   echo.
   echo ERROR: The Bravis speech model could not be downloaded or loaded.
