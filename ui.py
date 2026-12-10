@@ -342,9 +342,9 @@ class Notch(Windows):
         self.th = th
         animating = abs(tw - self.width) > 0.6 or abs(th - self.height) > 0.6
         if not self.expanded and NOW["playing"] and music_visualizer.snapshot()["available"]:
-            pulse = self.music_beat * 0.18 + self.music_energy * 0.035
-            tw += pulse * 42
-            th += pulse * 13
+            pulse = self.music_beat * 0.24 + self.music_energy * 0.04
+            tw += pulse * 56
+            th += pulse * 22
         self.width += (tw - self.width) * 0.28
         self.height += (th - self.height) * 0.28
 
@@ -427,6 +427,9 @@ class Notch(Windows):
             mid = h / 2 + 1
             if self.toast:
                 self.draw_toast(x0, mid, s)
+            elif state == "music" and NOW["playing"] and music_visualizer.snapshot()["available"]:
+                # Leave the center clear so the live spectrum is the visual focus.
+                pass
             else:
                 fx = x0 + 36 * s if show_text else cx
                 if S["eyes"] == "bars":
