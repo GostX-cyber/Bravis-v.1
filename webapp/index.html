@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090a10"><meta name="description" content="Your personal AI companion across devices.">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css"><title>Bravis — Personal AI</title>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="#"><span class="brand-mark">B</span><span id="brandName">Bravis</span></a>
+      <nav>
+        <button class="nav active" data-view="assistant"><span>✳</span> Assistant</button>
+        <button class="nav" data-view="inbox"><span>✉</span> Inbox</button>
+        <button class="nav" data-view="calendar"><span>▦</span> Calendar</button>
+        <button class="nav" data-view="files"><span>▤</span> Files</button>
+        <button class="nav" data-view="integrations"><span>⌘</span> Connected apps</button>
+      </nav>
+      <div class="rail-bottom"><span class="status-dot" id="connectionDot"></span><span id="connectionText">Checking connection…</span></div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div><div class="eyebrow">YOUR PERSONAL AI</div><h1 id="pageTitle">Good to see you.</h1></div>
+        <div class="top-actions"><button class="install-btn" id="installButton" hidden>Install app</button><button class="avatar" id="settingsOpen" aria-label="Open settings">B</button></div>
+      </header>
+      <section class="view active" id="view-assistant">
+        <div class="hero">
+          <div class="hero-copy"><span class="pill"><i></i> YOUR ASSISTANT IS READY</span>
+            <h2>What can I help<br>you with today<span class="accent">?</span></h2>
+            <p>Ask a question, find something in your connected apps, or think through an idea.</p>
+          </div>
+          <div class="orb-wrap"><div class="orb" id="orb"><div class="orb-core"></div><div class="orb-wave" id="orbWave"></div></div><div class="orb-caption" id="orbCaption">READY WHEN YOU ARE</div><button class="visualizer-btn" id="visualizerToggle">Enable music visualizer</button></div>
+        </div>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Explain something difficult in simple terms"><b>✧</b><span>Explain something</span><small>Make it simple</small></button>
+          <button class="suggestion" data-prompt="Help me plan my day"><b>◷</b><span>Plan my day</span><small>Get organised</small></button>
+          <button class="suggestion" data-prompt="Find my latest important emails"><b>✉</b><span>Find my emails</span><small>Search your inbox</small></button>
+        </div>
+        <div class="chat-panel">
+          <div class="chat-head"><div><strong>Conversation</strong><span id="chatStatus">Local AI · Checking…</span></div><button class="ghost" id="clearChat">Clear</button></div>
+          <div class="messages" id="messages"><div class="welcome-message"><span class="mini-orb">✳</span><div><strong id="welcomeName">Hello.</strong><p>I'm here whenever you need me. What would you like to do?</p></div></div></div>
+          <form class="composer" id="chatForm"><button type="button" class="mic" id="micButton" title="Speak">♩</button><input id="messageInput" autocomplete="off" placeholder="Message your assistant…" maxlength="8000"><button class="send" type="submit" aria-label="Send">↑</button></form>
+          <div class="composer-note">Your local AI runs on the Bravis host. Offline access keeps this app shell available; AI replies need the host and model running.</div>
+        </div>
+      </section>
+      <section class="view" id="view-integrations"><div class="section-intro"><span class="eyebrow">YOUR WORKSPACE</span><h2>Everything connected.</h2><p>Connect accounts securely. Bravis starts with read-only access so it can search and preview information without sending or changing anything.</p></div><div class="provider-grid" id="providerGrid"></div><div class="security-note">⌑ <span><b>Your accounts stay yours.</b> Sign in with the provider. Bravis stores encrypted access tokens on this server and never asks for your email password.</span></div></section>
+      <section class="view" id="view-inbox"><div class="section-intro"><span class="eyebrow">YOUR MESSAGES</span><h2>Inbox, at a glance.</h2><p>Search connected Gmail or Outlook accounts.</p></div><div class="search-row"><select id="mailProvider"><option value="google">Gmail</option><option value="microsoft">Outlook</option></select><input id="mailQuery" placeholder="Search emails…"><button class="primary" id="mailSearch">Search inbox</button></div><div class="results" id="mailResults"><div class="empty">Connect Gmail or Outlook to search your inbox here.</div></div></section>
+      <section class="view" id="view-calendar"><div class="section-intro"><span class="eyebrow">YOUR SCHEDULE</span><h2>Coming up.</h2><p>See your next events from your connected calendar.</p></div><div class="search-row"><select id="calendarProvider"><option value="google">Google Calendar</option><option value="microsoft">Microsoft Calendar</option></select><button class="primary" id="calendarLoad">Load events</button></div><div class="results" id="calendarResults"><div class="empty">Connect an account to view your calendar.</div></div></section>
+      <section class="view" id="view-files"><div class="section-intro"><span class="eyebrow">YOUR DOCUMENTS</span><h2>Find your files.</h2><p>Search Google Drive or OneDrive and open documents in their original location.</p></div><div class="search-row"><select id="driveProvider"><option value="google">Google Drive</option><option value="microsoft">OneDrive</option></select><input id="driveQuery" placeholder="Search files…"><button class="primary" id="driveSearch">Search files</button></div><div class="results" id="driveResults"><div class="empty">Connect an account to search files.</div></div></section>
+    </main>
+  </div>
+  <dialog id="settingsDialog"><form method="dialog" class="dialog-card"><div class="dialog-head"><div><span class="eyebrow">PERSONALISE</span><h2>Your assistant</h2></div><button class="ghost close" aria-label="Close">×</button></div><label>Assistant name<input id="assistantName" maxlength="32" placeholder="Bravis"></label><label>Your name<input id="userName" maxlength="48" placeholder="Your name"></label><label>Greeting title<select id="greetingTitle"><option>Sir</option><option>Madam</option><option>Mx.</option><option>No title</option></select></label><label class="check-label"><input id="speakReplies" type="checkbox" checked> Speak answers aloud</label><p class="hint">These preferences are stored in this browser on this device.</p><button class="primary save-settings" id="saveSettings">Save preferences</button></form></dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/app.js" defer></script>
+</body></html>
