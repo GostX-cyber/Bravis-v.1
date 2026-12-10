@@ -14,10 +14,17 @@ where py >nul 2>nul && (py -3.12 -V >nul 2>nul && set "PY=py -3.12")
 if not defined PY (
   echo [1/5] Python not found. Installing Python 3.12...
   winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements
+  if errorlevel 1 (
+    echo.
+    echo ERROR: Python 3.12 could not be installed automatically.
+    echo Install Python 3.12 from python.org, then run install.bat again.
+    pause
+    exit /b 1
+  )
   echo.
-  echo Python is installed. Close this window and double-click install.bat again.
+  echo Python installation finished. Close this window and double-click install.bat again.
   pause
-  exit /b
+  exit /b 0
 )
 echo [1/5] Python found.
 
@@ -28,7 +35,7 @@ if not exist .venv\Scripts\python.exe (
   echo Could not create the Python environment.
   echo Install Python 3.12 from python.org, tick "Add python.exe to PATH", then run this again.
   pause
-  exit /b
+  exit /b 1
 )
 .venv\Scripts\python -m pip install --upgrade pip --disable-pip-version-check
 if errorlevel 1 (
@@ -38,21 +45,14 @@ if errorlevel 1 (
 )
 .venv\Scripts\python -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 (
-  echo Installing packages failed. Send a screenshot of this window to Claude.
+  echo Installing packages failed. Send a screenshot of this window to support.
   pause
-  exit /b
+  exit /b 1
 )
 
 rem ---------- 3. Speech model
 echo [3/5] Downloading the speech model chosen in settings.json, 75 to 500 MB...
 .venv\Scripts\python -c "from faster_whisper import WhisperModel; from settings import S; m=S.get('whisper_model','base.en'); print('Model:', m); WhisperModel(m, device='cpu', compute_type='int8'); print('Speech model ready')"
-if errorlevel 1 (
-  echo.
-  echo ERROR: The Bravis speech model could not be downloaded or loaded.
-  echo Check your internet connection and available disk space, then run install.bat again.
-  pause
-  exit /b 1
-)
 if errorlevel 1 (
   echo.
   echo ERROR: The Bravis speech model could not be downloaded or loaded.
@@ -81,6 +81,7 @@ if defined OLLAMA (
 rem ---------- 5. Shortcut
 echo [5/5] Creating a Bravis shortcut on your desktop...
 powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Bravis.lnk'); $s.TargetPath='%CD%\.venv\Scripts\pythonw.exe'; $s.Arguments='\"%CD%\bravis.py\"'; $s.WorkingDirectory='%CD%'; $s.Description='Bravis voice assistant'; $s.Save()"
+if errorlevel 1 echo WARNING: The desktop shortcut could not be created. You can still start Bravis with run.bat.
 
 echo.
 echo  Done! Starting Bravis now. Next time, open it from the Bravis icon on your desktop.
