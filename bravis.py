@@ -289,7 +289,7 @@ def _answer(question, screen, job):
         extras["links"].append((f"Wikipedia: {ref['title']}", ref["url"]))
     if not ai_ready:
         if ref and ref.get("extract"):
-            first = re.split(r"(?<=[.!?])\\s", ref["extract"], maxsplit=2)
+            first = re.split(r"(?<=[.!?])\s", ref["extract"], maxsplit=2)
             data = {"title": ref["title"], "summary": " ".join(first[:2]),
                     "sections": [{"heading": "From Wikipedia", "text": ref["extract"]}]}
             _add_photo(extras, ref)
