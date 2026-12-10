@@ -447,6 +447,119 @@ def execute(steps, original):
     return reply
 
 
+def validate_ai_plan(steps):
+    """Reject malformed or unsupported AI-generated PC actions before execution."""
+    if not isinstance(steps, list) or len(steps) > 8:
+        return None
+
+    allowed = {
+        "open", "close", "scroll", "click", "type", "keys", "search", "youtube",
+        "write", "answer", "media", "volume", "setvolume", "brightness", "timer",
+        "todo", "page", "screenshot", "wait", "autoscroll", "stopscroll",
+        "playnth", "where", "eyes", "customize",
+    }
+    pages = {"widgets", "control", "apps", "clipboard", "chat", "menu"}
+    eye_styles = {"round", "pixel", "happy", "visor", "bars", "demonic", "godly",
+                  "cross", "heart", "star", "diamond", "cat"}
+
+    def text_field(value, limit):
+        return (isinstance(value, str) and 0 < len(value.strip()) <= limit
+                and not any(ord(ch) < 32 and ch not in "\\n\\t" for ch in value))
+
+    def number_field(value, low, high):
+        return (isinstance(value, (int, float)) and not isinstance(value, bool)
+                and low <= value <= high)
+
+    if not steps:
+        return []
+    clean = []
+    for step in steps:
+        if not isinstance(step, dict):
+            return None
+        action = step.get("action")
+        if not isinstance(action, str) or action.lower() not in allowed:
+            return None
+        action = action.lower()
+        item = dict(step)
+        item["action"] = action
+
+        if action == "open":
+            target = item.get("target")
+            if not text_field(target, 160):
+                return None
+            target = target.strip()
+            if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target):
+                if not re.match(r"^https?://", target, re.I):
+                    return None
+            elif not re.fullmatch(r"[\\w .()+-]{1,160}", target):
+                return None
+        elif action == "close":
+            target = item.get("target", "this")
+            if not text_field(target, 100):
+                return None
+        elif action == "scroll":
+            if item.get("direction") not in {"up", "down", "top", "bottom"}:
+                return None
+            if "amount" in item and not number_field(item["amount"], 1, 10):
+                return None
+        elif action == "click":
+            if not text_field(item.get("text"), 120):
+                return None
+        elif action == "type":
+            if not text_field(item.get("text"), 2000):
+                return None
+        elif action == "keys":
+            keys = item.get("keys")
+            if not text_field(keys, 40) or not re.fullmatch(r"[a-zA-Z0-9_ +.-]+", keys):
+                return None
+        elif action in {"search", "youtube"}:
+            field = "query"
+            if not text_field(item.get(field), 300):
+                return None
+        elif action == "write":
+            if not text_field(item.get("request"), 1200):
+                return None
+        elif action == "answer":
+            if not text_field(item.get("question"), 1200):
+                return None
+        elif action == "media":
+            if item.get("command") not in {"playpause", "next", "previous"}:
+                return None
+        elif action == "volume":
+            if item.get("direction") not in {"up", "down", "mute"}:
+                return None
+        elif action in {"setvolume", "brightness"}:
+            if not number_field(item.get("percent"), 0, 100):
+                return None
+        elif action == "timer":
+            if not number_field(item.get("seconds", 60), 1, 86400):
+                return None
+            if "label" in item and not text_field(item["label"], 100):
+                return None
+        elif action == "todo":
+            if not text_field(item.get("text"), 300):
+                return None
+        elif action == "page":
+            if item.get("name") not in pages:
+                return None
+        elif action == "wait":
+            if not number_field(item.get("seconds", 1), 0, 10):
+                return None
+        elif action == "autoscroll":
+            if item.get("direction") not in {"up", "down"}:
+                return None
+            if item.get("speed", "medium") not in {"slow", "medium", "fast"}:
+                return None
+        elif action == "playnth":
+            if not number_field(item.get("n"), 1, 20):
+                return None
+        elif action == "eyes":
+            if item.get("style") not in eye_styles:
+                return None
+        clean.append(item)
+    return clean
+
+
 def handle_command(text):
     steps = actions.parse(text)
     if steps is None:
@@ -455,13 +568,17 @@ def handle_command(text):
             job = start_busy()
             try:
                 buttons = visible_buttons()
-                steps = ai.plan(text, context_line(), buttons)
+                planned_steps = ai.plan(text, context_line(), buttons)
+                steps = validate_ai_plan(planned_steps)
             except Exception:
                 steps = []
+                planned_steps = []
             finally:
                 end_busy(job)
             if not still_wanted(job):
                 return None
+            if steps is None:
+                return "I couldn't safely verify that action plan. Please rephrase it or give one command at a time."
         else:
             parts = re.split(r"\s+(?:and then|then|and)\s+", text, flags=re.I)
             steps = [s for p in parts for s in (actions.parse(p) or [])]
