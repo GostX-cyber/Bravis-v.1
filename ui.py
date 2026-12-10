@@ -979,8 +979,9 @@ class Notch(Windows):
             return S["whisper_model"]
 
         def brain():
-            if not ai.available():
-                raise RuntimeError("Ollama isn't running")
+            problem = ai.availability_error()
+            if problem:
+                raise RuntimeError(problem)
             return "Claude" if ai.using_claude() else "Ollama · " + S["model"]
 
         def voices():
