@@ -4,9 +4,9 @@ This adds an installable responsive web companion for phones, tablets, Linux des
 
 ## What works in this build
 - Responsive assistant/chat UI and installable PWA shell.
-- Browser speech-to-text where supported by the browser.
+- Browser speech-to-text and spoken answers where supported by the browser.\n- Browser-tab audio visualizer (user must explicitly share a tab and its audio).\n- Optional install prompt and browser-local profile settings.
 - Local profile settings for assistant name, user name and greeting title.
-- Offline caching of the app shell (the AI endpoint still needs the Bravis server and Ollama).
+- Offline caching of the app shell (the AI endpoint still needs the Bravis server; local Ollama can answer without internet if the server and device remain reachable).
 - FastAPI backend with local Ollama chat.
 - Google OAuth integration for read-only Gmail, Google Calendar and Drive.
 - Microsoft OAuth integration for read-only Outlook, Calendar and OneDrive.
