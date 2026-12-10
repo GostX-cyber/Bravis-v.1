@@ -182,7 +182,8 @@ def health():
 def chat(payload: ChatRequest):
     messages = [{"role": "system", "content":
                  f"You are {payload.assistant_name.strip() or ASSISTANT_NAME}, a concise, helpful personal assistant. "
-                 "Be honest about limitations. Never claim to have performed an action unless a tool confirms it."}]
+                 + (f"Address the user as {payload.user_name.strip()} when natural. " if payload.user_name.strip() else "")
+                 + "Be honest about limitations. Never claim to have performed an action unless a tool confirms it."}]
     for item in payload.history[-10:]:
         if item.get("role") in {"user", "assistant"} and item.get("content"):
             messages.append({"role": item["role"], "content": item["content"][:4000]})
@@ -230,12 +231,15 @@ async def connect(provider: str, request: Request):
     if not SESSION_SECRET or not TOKEN_KEY:
         raise HTTPException(503, "Set BRAVIS_SESSION_SECRET and BRAVIS_TOKEN_ENCRYPTION_KEY in .env first.")
     redirect_uri = PUBLIC_BASE_URL + f"/api/callback/{provider}"
-    return await oauth.create_client(provider).authorize_redirect(request, redirect_uri)
+    client = oauth.create_client(provider)
+    if provider == "google":
+        return await client.authorize_redirect(request, redirect_uri, access_type="offline", prompt="consent")
+    return await client.authorize_redirect(request, redirect_uri)
 
 
 @app.get("/api/callback/{provider}")
 async def callback(provider: str, request: Request):
-    if provider not in oauth:
+    if provider not in {"google", "microsoft"} or not _configured(provider):
         raise HTTPException(404, "Unknown or unconfigured provider")
     try:
         token = await oauth.create_client(provider).authorize_access_token(request)
@@ -272,7 +276,7 @@ def mail(provider: str = "google", q: str = "", limit: int = 10):
         return {"provider": provider, "messages": rows}
     if provider == "microsoft":
         token = _need("microsoft")
-        params_data = {"$top": limit, "$select": "id,subject,from,receivedDateTime,bodyPreview",
+        params_data = {"$top": limit, "$select": "id,subject,from,receivedDateTime,bodyPreview,webLink",
                        "$orderby": "receivedDateTime desc"}
         if q.strip():
             params_data["$filter"] = "contains(subject,'" + q.replace("'", "''") + "')"
@@ -281,7 +285,8 @@ def mail(provider: str = "google", q: str = "", limit: int = 10):
         return {"provider": provider, "messages": [
             {"id": m["id"], "from": m.get("from", {}).get("emailAddress", {}).get("address", ""),
              "subject": m.get("subject", "(no subject)"),
-             "date": m.get("receivedDateTime", ""), "snippet": m.get("bodyPreview", "")}
+             "date": m.get("receivedDateTime", ""), "snippet": m.get("bodyPreview", ""),
+             "web_url": m.get("webLink", "")}
             for m in data.get("value", [])]}
     raise HTTPException(400, "provider must be google or microsoft")
 
