@@ -1,0 +1,101 @@
+BRAVIS - INSTALL GUIDE
+======================
+
+WHAT YOU NEED
+- Windows 10 or 11 (64-bit), a microphone and internet for the first setup
+- About 5 GB of free space and 8 GB of memory (RAM)
+
+INSTALL (one time, 15-40 minutes depending on your internet)
+1. Unzip bravis.zip into a folder you'll keep, for example Documents\Bravis.
+2. Double-click install.bat. If Windows shows "Windows protected your PC",
+   click "More info" and then "Run anyway".
+3. If it installs Python first, close the window when asked and double-click
+   install.bat again.
+4. The installer then sets up, in order:
+     - Bravis's packages (about 250 MB)
+     - the speech model (about 150 MB)
+     - Ollama, the free AI brain that runs on your PC, plus the
+       llama3.2 model (about 2 GB). If this step fails, install Ollama from
+       ollama.com, open Command Prompt and type:  ollama pull llama3.2
+     - a "Bravis" shortcut on your desktop
+5. Bravis starts by itself when it finishes. Look for the black notch at the
+   top of your screen.
+
+START BRAVIS
+- Double-click the Bravis icon on your desktop.
+- To see errors while testing, double-click run.bat instead.
+
+USING IT
+- Hold RIGHT ALT, speak, let go. What happens depends on the mode:
+    Dictate  - types what you say into any app
+    Command  - does what you say
+    Ask      - answers in a window with explainer boxes, drawings and code
+- Hold RIGHT CTRL, speak, let go: always a command.
+- Click the notch to open the panel. The three round buttons on the left pick the mode
+  (command, dictate, ask). The icons on the right open its pages:
+    Widgets         clock, world clocks, to-do list, weather (off until you turn it on), battery
+    Control center  volume, brightness, mute, mic, Wi-Fi, Bluetooth, power mode, screenshot, lock
+    Apps            your own app shortcuts (add any .exe or shortcut; right-click to remove)
+    Clipboard       everything you copied: click to copy again, Pin to keep it
+    Chat            your past questions (click one to see the answer again)
+    Menu            history, new chat, mute voice, your sites, app names, guide,
+                    system check, privacy, settings, look, quit
+  With music playing, the home page shows the song, cover art, controls and lyrics.
+  The panel closes by itself when the mouse leaves (use the pin button to keep it open).
+- Alerts slide out of the notch: battery low or charging, copied text, timers, a new song.
+- Right-click the notch: modes, Customize, Settings, Quit.
+- Customize (Menu > Look, or say "customize my eyes"): eyes, a mouth, an accessory
+  (horns, halo, crown, glasses, blush), color, blinking and movement, with a live preview.
+- Press Esc while Bravis is thinking to cancel.
+
+THINGS TO SAY IN COMMAND MODE
+  open youtube / open notepad / open spotify / open any app by name
+  close chrome / close this
+  scroll down / scroll up a lot / go to the top
+  click subscribe / tap sign in   (clicks words it can see on screen)
+  play burna boy on youtube / pause / next song / volume up / mute
+  type hello everyone / press control t / new tab / go back / refresh
+  write a python function that sorts a list   (types the code for you)
+  search for jollof rice recipe
+  set a timer for 5 minutes / remind me to call mum in 10 minutes
+  open notepad and type hello   (several steps: uses the AI)
+  what is photosynthesis?   (answers in a window)
+  where am I / what website is this   (tells you the app and site you're on)
+  scroll down slowly / scroll up fast / keep scrolling   (keeps going until you say stop)
+  faster / slower / stop   (while it is scrolling)
+  scroll to the top / go to the bottom
+  play the second video / open the third result   (on YouTube results and similar pages)
+  pause this song / skip this song / next / previous / turn it up
+  make my eyes demonic / godly / a cross / hearts / stars / cat eyes
+  blink every 6 seconds / blink faster / customize my eyes
+  any question at all   (e.g. how do vaccines work?  who built the pyramids?)
+  stop talking / be quiet   (Bravis stops and drops what it was saying)
+  hold on / wait   (pauses what it was saying until you say continue)
+  continue / go on   (carries on from where it stopped)
+  summarize this page / explain this   (reads your screen and answers)
+  switch to ask mode / lock my laptop
+  add buy bread to my to-do list / show my clipboard / open control center
+  set volume to 40 / set brightness to 70 / take a screenshot / new chat
+  what's 24 times 365? / what time is it in Tokyo?   (instant, no AI needed)
+
+TIPS
+- Settings > AI: "local" uses Ollama on your PC (free, private). "claude" uses Claude
+  with your own Anthropic API key for much better answers and plans.
+- Factual questions also pull a short summary and a photo from Wikipedia, and answers
+  come with a clean diagram (steps, cycle, timeline, comparison or chart) when it helps.
+- Menu > Your sites / App names: teach Bravis your own names, like "open my school".
+- Menu > System check tests the mic, speech, AI, voice, screen reading and internet.
+- Bravis talks back using the free voices built into Windows. In Settings you can
+  pick the voice (male, female or a specific one), the speed, and turn replies off.
+- To interrupt it: hold Right Alt or Right Ctrl while it is talking, or just start
+  talking over it. It stops, listens, answers you, says Continuing, and then
+  finishes what it was saying. Talking over it works best with headphones. On
+  speakers, lower the volume or set Interrupt sensitivity to low in Settings.
+- Answers and code are better with a bigger AI model if your PC has 16 GB of
+  RAM: run "ollama pull qwen2.5:7b" and type qwen2.5:7b as the AI model in
+  Settings.
+- Bravis learns the website you're on by reading the browser's address bar,
+  so "where am I" and "summarize this page" work best in Chrome or Edge.
+- Bravis can't see into windows of apps running as administrator.
+- Clicking works by reading words on screen, so it clicks text buttons and
+  links, not icons without words.
