@@ -22,7 +22,7 @@
     <main>
       <header class="topbar">
         <div><div class="eyebrow">YOUR PERSONAL AI</div><h1 id="pageTitle">Good to see you.</h1></div>
-        <button class="avatar" id="settingsOpen" aria-label="Open settings">B</button>
+        <div class="top-actions"><button class="install-btn" id="installButton" hidden>Install app</button><button class="avatar" id="settingsOpen" aria-label="Open settings">B</button></div>
       </header>
       <section class="view active" id="view-assistant">
         <div class="hero">
@@ -30,7 +30,7 @@
             <h2>What can I help<br>you with today<span class="accent">?</span></h2>
             <p>Ask a question, find something in your connected apps, or think through an idea.</p>
           </div>
-          <div class="orb-wrap"><div class="orb" id="orb"><div class="orb-core"></div><div class="orb-wave" id="orbWave"></div></div><div class="orb-caption" id="orbCaption">READY WHEN YOU ARE</div></div>
+          <div class="orb-wrap"><div class="orb" id="orb"><div class="orb-core"></div><div class="orb-wave" id="orbWave"></div></div><div class="orb-caption" id="orbCaption">READY WHEN YOU ARE</div><button class="visualizer-btn" id="visualizerToggle">Enable music visualizer</button></div>
         </div>
         <div class="suggestions">
           <button class="suggestion" data-prompt="Explain something difficult in simple terms"><b>✧</b><span>Explain something</span><small>Make it simple</small></button>
@@ -50,7 +50,7 @@
       <section class="view" id="view-files"><div class="section-intro"><span class="eyebrow">YOUR DOCUMENTS</span><h2>Find your files.</h2><p>Search Google Drive or OneDrive and open documents in their original location.</p></div><div class="search-row"><select id="driveProvider"><option value="google">Google Drive</option><option value="microsoft">OneDrive</option></select><input id="driveQuery" placeholder="Search files…"><button class="primary" id="driveSearch">Search files</button></div><div class="results" id="driveResults"><div class="empty">Connect an account to search files.</div></div></section>
     </main>
   </div>
-  <dialog id="settingsDialog"><form method="dialog" class="dialog-card"><div class="dialog-head"><div><span class="eyebrow">PERSONALISE</span><h2>Your assistant</h2></div><button class="ghost close" aria-label="Close">×</button></div><label>Assistant name<input id="assistantName" maxlength="32" placeholder="Bravis"></label><label>Your name<input id="userName" maxlength="48" placeholder="Your name"></label><label>Greeting title<select id="greetingTitle"><option>Sir</option><option>Madam</option><option>Mx.</option><option>No title</option></select></label><p class="hint">These preferences are stored in this browser on this device.</p><button class="primary save-settings" id="saveSettings">Save preferences</button></form></dialog>
+  <dialog id="settingsDialog"><form method="dialog" class="dialog-card"><div class="dialog-head"><div><span class="eyebrow">PERSONALISE</span><h2>Your assistant</h2></div><button class="ghost close" aria-label="Close">×</button></div><label>Assistant name<input id="assistantName" maxlength="32" placeholder="Bravis"></label><label>Your name<input id="userName" maxlength="48" placeholder="Your name"></label><label>Greeting title<select id="greetingTitle"><option>Sir</option><option>Madam</option><option>Mx.</option><option>No title</option></select></label><label class="check-label"><input id="speakReplies" type="checkbox" checked> Speak answers aloud</label><p class="hint">These preferences are stored in this browser on this device.</p><button class="primary save-settings" id="saveSettings">Save preferences</button></form></dialog>
   <div class="toast" id="toast" role="status"></div>
   <script src="/app.js" defer></script>
 </body></html>
