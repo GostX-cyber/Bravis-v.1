@@ -135,7 +135,10 @@ def parse(text):
         return [step("mode", mode={"dictation": "dictate", "question": "ask"}.get(m.group(1), m.group(1)))]
     if re.fullmatch(r"lock (?:the |my |this )?(?:pc|computer|screen|laptop)", t):
         return [step("lock")]
-    if t in ("stop", "stop it", "stop scrolling", "enough", "that's enough") and (AUTO["on"] or "scroll" in t):
+    # Speech recognition sometimes clips the final consonant ("sto" instead of "stop").
+    if t in {"stop", "sto", "stp", "stop it", "stop now", "stop scroll",
+             "stop scrolling", "cancel scrolling", "enough", "that's enough"} and (
+             AUTO["on"] or "scroll" in t or t in {"stop", "sto", "stp"}):
         return [step("stopscroll")]
     if (t in HUSH_ALWAYS or (t in HUSH_IF_TALKING and voice.speaker.talking())) and not AUTO["on"]:
         return [step("hush")]
@@ -348,6 +351,9 @@ def close_app(name):
 
 
 AUTO = {"on": False, "speed": "medium", "dir": 1}
+AUTO_LOCK = threading.RLock()
+AUTO_STOP = threading.Event()
+AUTO_STOP.set()
 
 
 def _wheel(delta):
@@ -363,13 +369,14 @@ def _point_into(hwnd):
 
 def scroll(direction="down", amount=5, hwnd=None):
     if direction in ("top", "bottom"):
-        AUTO["on"] = False
+        stop_scroll()
         keyboard.send("home" if direction == "top" else "end")
         return f"Went to the {direction}"
     try:
         amount = max(1, min(30, int(amount)))
     except Exception:
         amount = 5
+    stop_scroll()
     _point_into(hwnd)
     for _ in range(amount):
         _wheel(120 if direction == "up" else -120)
@@ -382,28 +389,44 @@ WHEEL_PER_TICK = {"slow": 5, "medium": 10, "fast": 40}  # wheel units every 0.05
 
 
 def auto_scroll(direction="down", hwnd=None, speed="medium"):
-    AUTO["speed"] = speed if speed in SPEEDS else "medium"
-    AUTO["dir"] = -1 if direction == "up" else 1
-    if AUTO["on"]:
-        return f"Scrolling {AUTO['speed']}ly" if AUTO["speed"] == "slow" else f"Scrolling {AUTO['speed']}"
-    AUTO["on"] = True
-    _point_into(hwnd)
+    with AUTO_LOCK:
+        AUTO["speed"] = speed if speed in SPEEDS else "medium"
+        AUTO["dir"] = -1 if direction == "up" else 1
+        if AUTO["on"]:
+            return f"Scrolling {AUTO['speed']}"
+        AUTO["on"] = True
+        AUTO_STOP.clear()
+    try:
+        _point_into(hwnd)
+    except Exception:
+        stop_scroll()
+        raise
 
     def run():
-        while AUTO["on"]:
-            _wheel(-AUTO["dir"] * WHEEL_PER_TICK[AUTO["speed"]])
-            time.sleep(0.05)
+        try:
+            while not AUTO_STOP.is_set():
+                with AUTO_LOCK:
+                    if not AUTO["on"]:
+                        break
+                    delta = -AUTO["dir"] * WHEEL_PER_TICK[AUTO["speed"]]
+                _wheel(delta)
+                if AUTO_STOP.wait(0.05):
+                    break
+        finally:
+            with AUTO_LOCK:
+                AUTO["on"] = False
 
-    threading.Thread(target=run, daemon=True).start()
-    return "Scrolling. Say stop to stop"
+    threading.Thread(target=run, name="BravisAutoScroll", daemon=True).start()
+    return "Scrolling. Say stop at any time to stop immediately"
 
 
 def scroll_speed(change):
-    if not AUTO["on"]:
-        return "I'm not scrolling right now"
-    i = SPEEDS.index(AUTO["speed"]) + (1 if change == "faster" else -1)
-    AUTO["speed"] = SPEEDS[max(0, min(len(SPEEDS) - 1, i))]
-    return f"Scrolling {AUTO['speed']}"
+    with AUTO_LOCK:
+        if not AUTO["on"]:
+            return "I'm not scrolling right now"
+        i = SPEEDS.index(AUTO["speed"]) + (1 if change == "faster" else -1)
+        AUTO["speed"] = SPEEDS[max(0, min(len(SPEEDS) - 1, i))]
+        return f"Scrolling {AUTO['speed']}"
 
 
 def play_nth(n, hwnd=None):
@@ -418,7 +441,9 @@ def play_nth(n, hwnd=None):
 
 
 def stop_scroll():
-    AUTO["on"] = False
+    AUTO_STOP.set()
+    with AUTO_LOCK:
+        AUTO["on"] = False
     return "Stopped scrolling"
 
 
