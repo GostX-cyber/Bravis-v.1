@@ -464,7 +464,7 @@ def validate_ai_plan(steps):
 
     def text_field(value, limit):
         return (isinstance(value, str) and 0 < len(value.strip()) <= limit
-                and not any(ord(ch) < 32 and ch not in "\\n\\t" for ch in value))
+                and not any(ord(ch) < 32 and ch not in "\n\t" for ch in value))
 
     def number_field(value, low, high):
         return (isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -491,7 +491,7 @@ def validate_ai_plan(steps):
             if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target):
                 if not re.match(r"^https?://", target, re.I):
                     return None
-            elif not re.fullmatch(r"[\\w .()+-]{1,160}", target):
+            elif not re.fullmatch(r"[\w .()+-]{1,160}", target):
                 return None
         elif action == "close":
             target = item.get("target", "this")
