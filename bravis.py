@@ -453,14 +453,15 @@ def execute(steps, original):
 
 def validate_ai_plan(steps):
     """Reject malformed or unsupported AI-generated PC actions before execution."""
-    if not isinstance(steps, list) or len(steps) > 8:
+    if not isinstance(steps, list) or len(steps) > 20:
         return None
 
     allowed = {
         "open", "close", "scroll", "click", "type", "keys", "search", "youtube",
         "write", "answer", "media", "volume", "setvolume", "brightness", "timer",
         "todo", "page", "screenshot", "wait", "autoscroll", "stopscroll",
-        "playnth", "where", "eyes", "customize",
+        "playnth", "where", "eyes", "customize", "scrollspeed", "lock", "newchat",
+        "mode", "hush", "holdtalk", "continue", "blink",
     }
     pages = {"widgets", "control", "apps", "clipboard", "chat", "menu"}
     eye_styles = {"round", "pixel", "happy", "visor", "bars", "demonic", "godly",
@@ -560,6 +561,17 @@ def validate_ai_plan(steps):
         elif action == "eyes":
             if item.get("style") not in eye_styles:
                 return None
+        elif action == "scrollspeed":
+            if item.get("change") not in {"faster", "slower"}:
+                return None
+        elif action == "mode":
+            if item.get("mode") not in {"dictate", "command", "ask"}:
+                return None
+        elif action == "blink":
+            if "seconds" in item and not number_field(item["seconds"], 0.5, 30):
+                return None
+            if "factor" in item and not number_field(item["factor"], 0.2, 3):
+                return None
         clean.append(item)
     return clean
 
@@ -610,6 +622,12 @@ def handle_command(text):
 
 def handle_text(mode, text):
     try:
+        # A stop command must work even when the current mode is Dictate or Ask.
+        stop_text = re.sub(r"[^a-z ]", "", str(text).lower()).strip()
+        if stop_text in {"stop", "sto", "stp", "stop scrolling", "stop scroll"} and (
+                actions.AUTO.get("on") or stop_text in {"stop", "sto", "stp"}):
+            handle_command(text)
+            return
         if mode != "ask":
             context.focus_target()  # if you typed in Bravis, return to your own window first
         if mode == "dictate":
