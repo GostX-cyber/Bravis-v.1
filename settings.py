@@ -4,6 +4,7 @@ import os
 
 PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
 DEFAULTS = {
+    "assistant_name": "Bravis",      # users can give their assistant any name
     "mode": "dictate",          # what Right Alt does: dictate, command or ask
     "eyes": "round",            # round, pixel, happy, visor, bars, demonic, godly, cross,
                                 # heart, star, diamond or cat

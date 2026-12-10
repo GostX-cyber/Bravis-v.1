@@ -32,7 +32,7 @@ except Exception:
 
 app = None  # the bravis module; set by bravis.py before Notch() is created
 HERE = os.path.dirname(os.path.abspath(__file__))
-PLACEHOLDER = "Ask Bravis..."
+PLACEHOLDER = "Ask..."
 PAGES = ("widgets", "control", "apps", "clipboard", "chat", "menu")
 GRAY, DIM, LINE = "#9ca3af", "#6b7280", "#1d1d23"
 BLUE = "#60a5fa"
@@ -58,7 +58,8 @@ class Notch(Windows):
         except Exception:
             self.K = 1.0
         K = self.K
-        r.title("Bravis")
+        self.assistant_name = str(S.get("assistant_name", "Bravis")).strip() or "Assistant"
+        r.title(self.assistant_name)
         r.overrideredirect(True)
         r.attributes("-topmost", True)
         r.configure(bg=self.KEY)
