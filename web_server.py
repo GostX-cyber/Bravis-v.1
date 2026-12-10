@@ -161,6 +161,8 @@ def _need(provider: str):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=12)
+    assistant_name: str = Field(default="Bravis", max_length=32)
+    user_name: str = Field(default="", max_length=48)
 
 
 @app.get("/api/health")
@@ -179,7 +181,7 @@ def health():
 @app.post("/api/chat")
 def chat(payload: ChatRequest):
     messages = [{"role": "system", "content":
-                 f"You are {ASSISTANT_NAME}, a concise, helpful personal assistant. "
+                 f"You are {payload.assistant_name.strip() or ASSISTANT_NAME}, a concise, helpful personal assistant. "
                  "Be honest about limitations. Never claim to have performed an action unless a tool confirms it."}]
     for item in payload.history[-10:]:
         if item.get("role") in {"user", "assistant"} and item.get("content"):
