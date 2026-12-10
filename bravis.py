@@ -58,6 +58,7 @@ MODE_NAMES = {"dictate": "Dictate", "command": "Command", "ask": "Ask"}
 ui_queue = queue.Queue()
 LEVEL = 0.0  # mic loudness 0..1, drives the animation
 BUSY = {"since": None, "job": 0}  # set while Bravis is thinking; Esc cancels
+COMMAND_CANCEL = threading.Event()
 
 
 def ui(state, text=""):
@@ -319,6 +320,8 @@ def _add_photo(extras, ref):
 def execute(steps, original):
     reply = "Done"
     for i, st in enumerate(steps):
+        if COMMAND_CANCEL.is_set():
+            return "Stopped"
         a = str(st.get("action", "")).lower()
         if a == "open":
             reply = actions.open_target(str(st.get("target", "")))
@@ -443,20 +446,22 @@ def execute(steps, original):
         else:
             continue
         if i < len(steps) - 1:
-            time.sleep(2.5 if a == "open" else 0.6)
+            if COMMAND_CANCEL.wait(2.5 if a == "open" else 0.6):
+                return "Stopped"
     return reply
 
 
 def validate_ai_plan(steps):
     """Reject malformed or unsupported AI-generated PC actions before execution."""
-    if not isinstance(steps, list) or len(steps) > 8:
+    if not isinstance(steps, list) or len(steps) > 20:
         return None
 
     allowed = {
         "open", "close", "scroll", "click", "type", "keys", "search", "youtube",
         "write", "answer", "media", "volume", "setvolume", "brightness", "timer",
         "todo", "page", "screenshot", "wait", "autoscroll", "stopscroll",
-        "playnth", "where", "eyes", "customize",
+        "playnth", "where", "eyes", "customize", "scrollspeed", "lock", "newchat",
+        "mode", "hush", "holdtalk", "continue", "blink",
     }
     pages = {"widgets", "control", "apps", "clipboard", "chat", "menu"}
     eye_styles = {"round", "pixel", "happy", "visor", "bars", "demonic", "godly",
@@ -556,11 +561,36 @@ def validate_ai_plan(steps):
         elif action == "eyes":
             if item.get("style") not in eye_styles:
                 return None
+        elif action == "scrollspeed":
+            if item.get("change") not in {"faster", "slower"}:
+                return None
+        elif action == "mode":
+            if item.get("mode") not in {"dictate", "command", "ask"}:
+                return None
+        elif action == "blink":
+            if "seconds" in item and not number_field(item["seconds"], 0.5, 30):
+                return None
+            if "factor" in item and not number_field(item["factor"], 0.2, 3):
+                return None
         clean.append(item)
     return clean
 
 
 def handle_command(text):
+    # Stop is a global interrupt, handled before AI planning or other command parsing.
+    stop_text = re.sub(r"[^a-z ]", "", str(text).lower()).strip()
+    if stop_text in {"stop", "sto", "stp", "stop it", "stop now", "stop scrolling",
+                     "stop scroll", "cancel", "cancel that", "never mind"} and (
+                     actions.AUTO.get("on") or BUSY.get("since") or voice.speaker.talking()
+                     or stop_text in {"stop", "sto", "stp", "stop scrolling", "stop scroll"}):
+        COMMAND_CANCEL.set()
+        actions.stop_scroll()
+        cancel_busy()
+        voice.speaker.hush()
+        ui("done", "Stopped")
+        return "Stopped"
+
+    COMMAND_CANCEL.clear()
     steps = actions.parse(text)
     if steps is None:
         if ai.available():
@@ -578,20 +608,26 @@ def handle_command(text):
             if not still_wanted(job):
                 return None
             if steps is None:
-                return "I couldn't safely verify that action plan. Please rephrase it or give one command at a time."
+                return "I understood the request, but need a clearer target before carrying out those PC actions safely."
         else:
             parts = re.split(r"\s+(?:and then|then|and)\s+", text, flags=re.I)
             steps = [s for p in parts for s in (actions.parse(p) or [])]
     if not steps:
-        if ai.available() and len(text.split()) >= 2:
-            do_answer(text)  # not a PC action, so treat it as a question
+        if ai.available() and len(text.split()) >= 1:
+            do_answer(text)
             return None
-        return f"Not sure how to: {text}"
+        return "I heard you. Enable your configured AI provider in Settings > AI so I can interpret this request."
     return execute(steps, text)
 
 
 def handle_text(mode, text):
     try:
+        # A stop command must work even when the current mode is Dictate or Ask.
+        stop_text = re.sub(r"[^a-z ]", "", str(text).lower()).strip()
+        if stop_text in {"stop", "sto", "stp", "stop scrolling", "stop scroll"} and (
+                actions.AUTO.get("on") or stop_text in {"stop", "sto", "stp"}):
+            handle_command(text)
+            return
         if mode != "ask":
             context.focus_target()  # if you typed in Bravis, return to your own window first
         if mode == "dictate":
