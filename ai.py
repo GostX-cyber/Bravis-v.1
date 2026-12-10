@@ -95,8 +95,29 @@ def _claude(messages, json_mode, timeout):
     return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
 
 
+def _local_ready():
+    """Fast check used to fall back to the installed offline model if cloud AI is unreachable."""
+    try:
+        with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=1.2) as response:
+            data = json.loads(response.read().decode())
+        wanted = str(S.get("model") or "llama3.2").strip()
+        installed = {str(m.get("name") or m.get("model") or "") for m in data.get("models", [])
+                     if isinstance(m, dict)}
+        return wanted in installed or wanted + ":latest" in installed
+    except Exception:
+        return False
+
+
 def _chat(messages, json_mode=False, timeout=180):
-    return (_claude if using_claude() else _ollama)(messages, json_mode, timeout)
+    if not using_claude():
+        return _ollama(messages, json_mode, timeout)
+    try:
+        return _claude(messages, json_mode, timeout)
+    except Exception:
+        # Cloud failure must not strand the user when a local model is installed.
+        if _local_ready():
+            return _ollama(messages, json_mode, min(timeout, 120))
+        raise
 
 
 def _json(text):
