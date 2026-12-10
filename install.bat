@@ -10,7 +10,7 @@ echo.
 
 rem ---------- 1. Python
 set "PY="
-where py >nul 2>nul && set "PY=py -3"
+where py >nul 2>nul && (py -3.12 -V >nul 2>nul && set "PY=py -3.12")
 if not defined PY (
   echo [1/5] Python not found. Installing Python 3.12...
   winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements
@@ -40,7 +40,14 @@ if errorlevel 1 (
 
 rem ---------- 3. Speech model
 echo [3/5] Downloading the speech model chosen in settings.json, 75 to 500 MB...
-.venv\Scripts\python -c "import json; from faster_whisper import WhisperModel; m=json.load(open('settings.json')).get('whisper_model','base.en'); print('Model:', m); WhisperModel(m, device='cpu', compute_type='int8'); print('Speech model ready')"
+.venv\Scripts\python -c "from faster_whisper import WhisperModel; from settings import S; m=S.get('whisper_model','base.en'); print('Model:', m); WhisperModel(m, device='cpu', compute_type='int8'); print('Speech model ready')"
+if errorlevel 1 (
+  echo.
+  echo ERROR: The Bravis speech model could not be downloaded or loaded.
+  echo Check your internet connection and available disk space, then run install.bat again.
+  pause
+  exit /b 1
+)
 
 rem ---------- 4. AI brain
 echo [4/5] Setting up the AI brain: Ollama plus a 2 GB model...
@@ -54,6 +61,7 @@ if not defined OLLAMA (
 if defined OLLAMA (
   "%OLLAMA%" list >nul 2>nul || (start "" /min "%OLLAMA%" serve & timeout /t 5 >nul)
   "%OLLAMA%" pull llama3.2
+  if errorlevel 1 echo WARNING: Ollama could not download llama3.2. Bravis can open, but local AI commands will not work until you run: ollama pull llama3.2
 ) else (
   echo Could not install Ollama automatically. Get it from ollama.com, then run: ollama pull llama3.2
 )
