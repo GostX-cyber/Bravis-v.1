@@ -21,6 +21,7 @@ import eyes
 import settings
 import system
 import voice
+import music_visualizer
 from media import NOW, now_pos, line_index, fmt
 from settings import S
 from ui_windows import Windows, SIZES
@@ -89,6 +90,7 @@ class Notch(Windows):
         self.state, self.msg = "loading", ""
         self.blinker, self.op, self.cwin, self.win = eyes.Blinker(), 1.0, None, None
         self.width, self.height, self.level, self.t, self.look = 110.0, 38.0, 0.0, 0, 0.0
+        self.music_bands, self.music_beat, self.music_energy = [0.08] * 24, 0.0, 0.0
         self.expanded, self.reset_job = False, None
         self.page, self.scroll, self.hits, self.drag = "home", {}, [], None
         self.photos, self.dirty, self.th = {}, True, 300
@@ -291,6 +293,14 @@ class Notch(Windows):
             target_look = max(-1.0, min(1.0, (self.root.winfo_pointerx() - sw / 2) / (sw / 3))) * amount
         self.look += (target_look - self.look) * 0.15
         self.op = self.blinker.openness(time.monotonic(), S.get("blink_every", 4.0), S.get("blink_ms", 160))
+        audio = music_visualizer.snapshot()
+        if NOW["playing"] and audio["available"]:
+            self.music_bands = audio["bands"]
+            self.music_beat = audio["beat"]
+            self.music_energy = audio["energy"]
+        else:
+            self.music_beat *= 0.78
+            self.music_energy *= 0.90
 
         # announce a new song
         key = NOW["key"]
@@ -331,6 +341,10 @@ class Notch(Windows):
             tw, th = (150 if state in ("listening", "thinking") else 110) * s, ch
         self.th = th
         animating = abs(tw - self.width) > 0.6 or abs(th - self.height) > 0.6
+        if not self.expanded and NOW["playing"] and music_visualizer.snapshot()["available"]:
+            pulse = self.music_beat * 0.24 + self.music_energy * 0.04
+            tw += pulse * 56
+            th += pulse * 22
         self.width += (tw - self.width) * 0.28
         self.height += (th - self.height) * 0.28
 
@@ -391,6 +405,20 @@ class Notch(Windows):
         arc(x1 + r1, r1, r1, math.pi, 1.5 * math.pi)
         c.create_polygon(pts, fill=self.tint if self.expanded else S["notch_color"], outline="")
 
+        # Live spectrum is drawn inside the notch and follows captured system output audio.
+        if not self.expanded and NOW["playing"] and music_visualizer.snapshot()["available"] and not self.toast:
+            count = len(self.music_bands)
+            span = min(w - 24, 92)
+            for i, value in enumerate(self.music_bands):
+                xx = cx - span / 2 + span * i / max(1, count - 1)
+                amp = 2.0 + float(value) * (7.0 + self.music_beat * 11.0)
+                col = "#39d9ff" if i < count / 3 else ("#9b7bff" if i < count * 2 / 3 else "#ff5fc8")
+                c.create_line(xx, h / 2 - amp, xx, h / 2 + amp, fill=col,
+                              width=1.8 * self.K, capstyle="round")
+            if self.music_beat > 0.18:
+                c.create_oval(x0 + 3, 3, x1 - 3, h - 3, outline="#a78bfa",
+                              width=(0.6 + self.music_beat) * self.K)
+
         if self.expanded:
             if h > self.th - 14:
                 self.draw_page(x0, x1)
@@ -399,6 +427,9 @@ class Notch(Windows):
             mid = h / 2 + 1
             if self.toast:
                 self.draw_toast(x0, mid, s)
+            elif state == "music" and NOW["playing"] and music_visualizer.snapshot()["available"]:
+                # Leave the center clear so the live spectrum is the visual focus.
+                pass
             else:
                 fx = x0 + 36 * s if show_text else cx
                 if S["eyes"] == "bars":
@@ -406,7 +437,8 @@ class Notch(Windows):
                 else:
                     eyes.draw(c, self.K, fx, mid, s, state, S, self.t, self.look, self.op, self.level)
                 if show_text:
-                    self.txt(fx + 30 * s, mid, msg)
+                    greeting = settings.user_greeting() if state == "talking" else ""
+                    self.txt(fx + 30 * s, mid, greeting or msg)
         c.scale("all", 0, 0, self.K, self.K)
 
     # ----- icons (simple line drawings)

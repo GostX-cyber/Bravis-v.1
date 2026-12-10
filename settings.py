@@ -5,6 +5,9 @@ import os
 PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
 DEFAULTS = {
     "assistant_name": "Bravis",      # users can give their assistant any name
+    "user_name": "",
+    "greeting_title": "Sir",
+    "personal_greeting": True,
     "mode": "dictate",          # what Right Alt does: dictate, command or ask
     "eyes": "round",            # round, pixel, happy, visor, bars, demonic, godly, cross,
                                 # heart, star, diamond or cat
@@ -58,3 +61,16 @@ def save(s):
 
 
 S = load()
+
+
+def user_greeting():
+    """Return the optional greeting configured by the user."""
+    if not S.get("personal_greeting", True):
+        return ""
+    name = str(S.get("user_name") or "").strip()
+    if not name:
+        return ""
+    title = str(S.get("greeting_title") or "").strip()
+    if title.lower() == "no title":
+        title = ""
+    return " ".join(part for part in (title, name) if part)

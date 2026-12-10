@@ -220,17 +220,22 @@ class Windows:
         name_entry = tk.Entry(g, textvariable=sv("assistant_name", "Bravis"), bg=FIELD, fg=FG,
                               insertbackground="white", relief="flat", font=self.font, width=22)
         add("General", 0, "Assistant name", name_entry)
-        add("General", 1, "What Right Alt does", self._menu(g, sv("mode"), ("command", "dictate", "ask")))
+        add("General", 1, "Your name", tk.Entry(g, textvariable=sv("user_name"), bg=FIELD, fg=FG,
+                                                 insertbackground="white", relief="flat", font=self.font, width=22))
+        add("General", 2, "Greeting title", self._menu(g, sv("greeting_title", "Sir"),
+            ("Sir", "Madam", "Mx.", "No title")))
+        add("General", 3, "Say your name in replies", self._check(g, bv("personal_greeting")))
+        add("General", 4, "What Right Alt does", self._menu(g, sv("mode"), ("command", "dictate", "ask")))
         color_names = list(NOTCH_COLORS) + ["Custom"]
         cur = next((n for n, c in NOTCH_COLORS.items() if c == S["notch_color"]), "Custom")
         vars_["_color"] = tk.StringVar(value=cur)
-        add("General", 2, "Notch color", self._menu(g, vars_["_color"], color_names))
-        add("General", 3, "Size", self._menu(g, sv("size"), tuple(SIZES)))
-        add("General", 4, "Show lyrics", self._check(g, bv("show_lyrics")))
-        add("General", 5, "Alerts in the notch", self._check(g, bv("notifications")))
-        add("General", 6, "Remember what I copy", self._check(g, bv("clipboard_history")))
-        add("General", 7, "Show weather (uses internet)", self._check(g, bv("show_weather")))
-        add("General", 8, "Speech recognition", self._menu(g, sv("whisper_model"), ("tiny.en", "base.en", "small.en")))
+        add("General", 5, "Notch color", self._menu(g, vars_["_color"], color_names))
+        add("General", 6, "Size", self._menu(g, sv("size"), tuple(SIZES)))
+        add("General", 7, "Show lyrics", self._check(g, bv("show_lyrics")))
+        add("General", 8, "Alerts in the notch", self._check(g, bv("notifications")))
+        add("General", 9, "Remember what I copy", self._check(g, bv("clipboard_history")))
+        add("General", 10, "Show weather (uses internet)", self._check(g, bv("show_weather")))
+        add("General", 11, "Speech recognition", self._menu(g, sv("whisper_model"), ("tiny.en", "base.en", "small.en")))
         self._label(g, "Speech recognition changes apply the next time Bravis starts.", 9, fg="#6b7280",
                     font=self.small).grid(columnspan=2)
 

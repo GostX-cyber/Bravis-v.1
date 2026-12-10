@@ -239,16 +239,21 @@ def show_answer(data, question, extras=None):
     subprocess.Popen([sys.executable, os.path.join(HERE, "answer_window.py"), path])
     system.history_add(data.get("title") or question, question, path)
     ui("done", str(data.get("summary") or "Here you go"))
+    greeting = settings.user_greeting()
+    if greeting:
+        ui("done", f"{greeting} · {data.get('summary') or 'Here you go'}")
     if S.get("speak_answers"):
-        voice.say(data.get("speak") or data.get("summary", ""))
+        spoken = data.get("speak") or data.get("summary", "")
+        voice.say(f"{greeting}, {spoken}" if greeting else spoken)
 
 
 def do_answer(question, screen=False):
     quick = None if screen else knowledge.quick_answer(question)
     if quick:  # maths, the time, the date: exact and instant, no AI needed
-        ui("done", quick)
+        greeting = settings.user_greeting()
+        ui("done", f"{greeting} · {quick}" if greeting else quick)
         if S.get("speak_answers"):
-            voice.say(quick)
+            voice.say(f"{greeting}, {quick}" if greeting else quick)
         return
     job = start_busy()
     try:
@@ -265,15 +270,25 @@ def _answer(question, screen, job):
             text = actions.screen_text()
         except Exception:
             text = ""
-    ui("thinking", "Looking it up..." if not screen else "Thinking...")
-    ref = None if screen else knowledge.lookup(question)
+    ui("thinking", "Thinking..." if screen else "Preparing a quick answer...")
+    ai_ready = ai.available()
+    ref = None
+    lookup_result = {}
+    lookup_thread = None
+    if not screen:
+        lookup_thread = threading.Thread(
+            target=lambda: lookup_result.update(ref=knowledge.lookup(question)), daemon=True)
+        lookup_thread.start()
+        if not ai_ready:
+            lookup_thread.join(1.0)
+            ref = lookup_result.get("ref")
     if not still_wanted(job):
         return
     extras = {"links": []}
     if ref:
         extras["links"].append((f"Wikipedia: {ref['title']}", ref["url"]))
-    if not ai.available():
-        if ref and ref.get("extract"):  # no AI running, but Wikipedia had the answer
+    if not ai_ready:
+        if ref and ref.get("extract"):
             first = re.split(r"(?<=[.!?])\s", ref["extract"], maxsplit=2)
             data = {"title": ref["title"], "summary": " ".join(first[:2]),
                     "sections": [{"heading": "From Wikipedia", "text": ref["extract"]}]}
@@ -289,6 +304,11 @@ def _answer(question, screen, job):
         fetcher = threading.Thread(target=lambda: _add_photo(photo, ref), daemon=True)
         fetcher.start()
     try:
+        if lookup_thread and ref is None:
+            lookup_thread.join(0.35)
+            ref = lookup_result.get("ref")
+            if ref:
+                extras["links"].append((f"Wikipedia: {ref['title']}", ref["url"]))
         data = ai.answer(question, context=context_line(), screen=text,
                          reference=(ref or {}).get("extract", ""))
     except Exception as e:
@@ -641,7 +661,8 @@ def handle_text(mode, text):
             if reply:
                 ui("done", reply)
                 if S.get("voice_replies", True):
-                    voice.say(reply)
+                    greeting = settings.user_greeting()
+                    voice.say(f"{greeting}, {reply}" if greeting else reply)
     except Exception as e:
         ui("error", f"Error: {e}")
 
@@ -786,6 +807,8 @@ def main():
     threading.Thread(target=load_model, daemon=True).start()
     threading.Thread(target=keep_ai_warm, daemon=True).start()
     threading.Thread(target=media.media_thread, daemon=True).start()
+    import music_visualizer
+    music_visualizer.start()
     setup_hotkeys()
     notch.root.mainloop()
 
