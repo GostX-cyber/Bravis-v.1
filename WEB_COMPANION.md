@@ -22,7 +22,7 @@ This adds an installable responsive web companion for phones, tablets, Linux des
 6. Generate a session secret and encryption key:
    - `python -c "import secrets; print(secrets.token_urlsafe(48))"`
    - `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
-7. Put those values in `.env`.
+7. Put those values in `.env`. Optionally set `BRAVIS_ANTHROPIC_API_KEY` for online AI. If the network/provider is unavailable, the backend falls back to local Ollama.
 8. Start the API/PWA: `uvicorn web_server:app --host 127.0.0.1 --port 8765`.
 9. Open `http://127.0.0.1:8765` and install the PWA from your browser's install option.
 
