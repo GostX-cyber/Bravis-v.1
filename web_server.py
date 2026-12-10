@@ -89,9 +89,30 @@ def _get_token(provider: str):
     if not row:
         return None
     try:
-        return json.loads(FERNET.decrypt(row[0]).decode())
+        token = json.loads(FERNET.decrypt(row[0]).decode())
     except (InvalidToken, ValueError):
         raise HTTPException(500, "Saved account token could not be decrypted. Check your encryption key.")
+    if token.get("expires_at") and float(token["expires_at"]) < time.time() + 90 and token.get("refresh_token"):
+        prefix = "GOOGLE" if provider == "google" else "MICROSOFT"
+        endpoint = ("https://oauth2.googleapis.com/token" if provider == "google" else
+                    "https://login.microsoftonline.com/common/oauth2/v2.0/token")
+        form = {"client_id": os.getenv(prefix + "_CLIENT_ID", ""),
+                "client_secret": os.getenv(prefix + "_CLIENT_SECRET", ""),
+                "refresh_token": token["refresh_token"], "grant_type": "refresh_token"}
+        if provider == "microsoft":
+            form["scope"] = "openid profile email offline_access User.Read Mail.Read Calendars.Read Files.Read.All"
+        req = urllib.request.Request(endpoint, data=urllib.parse.urlencode(form).encode(),
+                                     headers={"Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urllib.request.urlopen(req, timeout=12) as response:
+                fresh = json.loads(response.read().decode())
+            fresh["expires_at"] = time.time() + int(fresh.get("expires_in", 3600))
+            fresh.setdefault("refresh_token", token["refresh_token"])
+            _store_token(provider, fresh)
+            token = fresh
+        except Exception:
+            raise HTTPException(401, f"{provider.title()} session expired. Reconnect the account.") from None
+    return token
 
 
 def _delete_token(provider: str):
@@ -99,11 +120,16 @@ def _delete_token(provider: str):
         con.execute("DELETE FROM tokens WHERE provider=?", (provider,))
 
 
+def _configured(provider: str) -> bool:
+    prefix = "GOOGLE" if provider == "google" else "MICROSOFT"
+    return bool(os.getenv(prefix + "_CLIENT_ID") and os.getenv(prefix + "_CLIENT_SECRET"))
+
+
 def _providers():
     return {
-        "google": {"configured": "google" in oauth, "connected": bool(_get_token("google")),
+        "google": {"configured": _configured("google"), "connected": bool(_get_token("google")),
                    "features": ["Gmail", "Google Calendar", "Google Drive"]},
-        "microsoft": {"configured": "microsoft" in oauth, "connected": bool(_get_token("microsoft")),
+        "microsoft": {"configured": _configured("microsoft"), "connected": bool(_get_token("microsoft")),
                       "features": ["Outlook", "Microsoft Calendar", "OneDrive"]},
     }
 
@@ -164,13 +190,29 @@ def chat(payload: ChatRequest):
                        "options": {"temperature": 0.4}}).encode()
     req = urllib.request.Request(OLLAMA_URL + "/api/chat", data=body,
                                  headers={"Content-Type": "application/json"})
+    cloud_key = os.getenv("BRAVIS_ANTHROPIC_API_KEY", "").strip()
+    if cloud_key:
+        cloud_body = {"model": os.getenv("BRAVIS_ANTHROPIC_MODEL", "claude-3-5-haiku-latest"),
+                      "max_tokens": 1400, "system": messages[0]["content"],
+                      "messages": [m for m in messages if m["role"] != "system"]}
+        cloud_req = urllib.request.Request("https://api.anthropic.com/v1/messages",
+            data=json.dumps(cloud_body).encode(), headers={"Content-Type": "application/json",
+            "x-api-key": cloud_key, "anthropic-version": "2023-06-01"})
+        try:
+            with urllib.request.urlopen(cloud_req, timeout=35) as r:
+                data = json.loads(r.read().decode())
+            answer = "".join(x.get("text", "") for x in data.get("content", [])
+                             if x.get("type") == "text")
+            return {"answer": answer, "source": "online"}
+        except Exception:
+            pass
     try:
         with urllib.request.urlopen(req, timeout=90) as r:
             answer = json.loads(r.read().decode()).get("message", {}).get("content", "")
         return {"answer": answer, "source": "local"}
     except Exception as exc:
-        raise HTTPException(503, "The Bravis server cannot reach its local Ollama model. "
-                            "Connect the host to Ollama or configure the model service. "
+        raise HTTPException(503, "No AI route is available. The online provider is unavailable "
+                            "and this Bravis host cannot reach its local Ollama model. "
                             f"Details: {exc}") from None
 
 
@@ -181,7 +223,7 @@ def integrations():
 
 @app.get("/api/connect/{provider}")
 async def connect(provider: str, request: Request):
-    if provider not in oauth:
+    if provider not in {"google", "microsoft"} or not _configured(provider):
         raise HTTPException(503, f"{provider.title()} OAuth is not configured. Add its client ID and secret to .env.")
     if not SESSION_SECRET or not TOKEN_KEY:
         raise HTTPException(503, "Set BRAVIS_SESSION_SECRET and BRAVIS_TOKEN_ENCRYPTION_KEY in .env first.")
@@ -192,9 +234,10 @@ async def connect(provider: str, request: Request):
 @app.get("/api/callback/{provider}")
 async def callback(provider: str, request: Request):
     if provider not in oauth:
-        raise HTTPException(404, "Unknown provider")
+        raise HTTPException(404, "Unknown or unconfigured provider")
     try:
         token = await oauth.create_client(provider).authorize_access_token(request)
+        token["expires_at"] = float(token.get("expires_at") or (time.time() + int(token.get("expires_in", 3600))))
         _store_token(provider, token)
     except Exception as exc:
         raise HTTPException(400, f"Account authorization failed: {exc}") from None
@@ -227,8 +270,11 @@ def mail(provider: str = "google", q: str = "", limit: int = 10):
         return {"provider": provider, "messages": rows}
     if provider == "microsoft":
         token = _need("microsoft")
-        params = urllib.parse.urlencode({"$top": limit, "$search": '"' + q.replace('"', "") + '"',
-                                         "$select": "id,subject,from,receivedDateTime,bodyPreview"})
+        params_data = {"$top": limit, "$select": "id,subject,from,receivedDateTime,bodyPreview",
+                       "$orderby": "receivedDateTime desc"}
+        if q.strip():
+            params_data["$filter"] = "contains(subject,'" + q.replace("'", "''") + "')"
+        params = urllib.parse.urlencode(params_data)
         data = _api_json("https://graph.microsoft.com/v1.0/me/messages?" + params, token)
         return {"provider": provider, "messages": [
             {"id": m["id"], "from": m.get("from", {}).get("emailAddress", {}).get("address", ""),
