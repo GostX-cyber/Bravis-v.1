@@ -78,10 +78,10 @@ if defined OLLAMA (
   echo Could not install Ollama automatically. Get it from ollama.com, then run: ollama pull llama3.2
 )
 
-rem ---------- 5. Shortcut
-echo [5/5] Creating a Bravis shortcut on your desktop...
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Bravis.lnk'); $s.TargetPath='%CD%\.venv\Scripts\pythonw.exe'; $s.Arguments='\"%CD%\bravis.py\"'; $s.WorkingDirectory='%CD%'; $s.Description='Bravis voice assistant'; $s.Save()"
-if errorlevel 1 echo WARNING: The desktop shortcut could not be created. You can still start Bravis with run.bat.
+rem ---------- 5. Shortcuts
+echo [5/5] Creating desktop and startup shortcuts...
+powershell -NoProfile -Command "$w=New-Object -ComObject WScript.Shell; $target='%CD%\.venv\Scripts\pythonw.exe'; $args='\"%CD%\bravis.py\"'; $s=$w.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Bravis.lnk'); $s.TargetPath=$target; $s.Arguments=$args; $s.WorkingDirectory='%CD%'; $s.Description='Personal AI assistant'; $s.Save(); $startup=[Environment]::GetFolderPath('Startup'); $a=$w.CreateShortcut($startup+'\Bravis.lnk'); $a.TargetPath=$target; $a.Arguments=$args; $a.WorkingDirectory='%CD%'; $a.Description='Start your personal AI assistant when you sign in'; $a.Save()"
+if errorlevel 1 echo WARNING: Shortcuts could not be created. You can still start the app with run.bat.
 
 echo.
 echo  Done! Starting Bravis now. Next time, open it from the Bravis icon on your desktop.

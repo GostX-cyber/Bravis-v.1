@@ -707,7 +707,27 @@ def on_any_key(e):
         rec.cancel()  # a shortcut like Ctrl+C, not a voice command
 
 
+def toggle_assistant_window():
+    """Alt+Shift toggles the compact assistant window without terminating it."""
+    try:
+        if notch.root.state() == "withdrawn":
+            notch.root.deiconify()
+            notch.root.lift()
+            notch.root.attributes("-topmost", True)
+        else:
+            notch.root.withdraw()
+    except Exception as e:
+        ui("error", f"Couldn't toggle the assistant window: {e}")
+
+
 def setup_hotkeys():
+    # Keep the window toggle independent so a failed shortcut registration does not
+    # disable the existing push-to-talk hooks.
+    try:
+        keyboard.add_hotkey("alt+shift", toggle_assistant_window, suppress=False,
+                            trigger_on_release=True)
+    except Exception as e:
+        ui("error", f"Alt+Shift shortcut unavailable: {e}")
     try:
         keyboard.hook_key(DICTATE_KEY, on_dictate_key, suppress=True)
         keyboard.hook(on_any_key)
@@ -752,7 +772,11 @@ def visible_buttons(wait=1.0):
     return list(out)
 
 
+notch = None
+
+
 def main():
+    global notch
     ui_module.app = sys.modules[__name__]  # the panel calls back into this module
     notch = ui_module.Notch()
     system.start_monitors(notify, lambda: S.get("clipboard_history", True))

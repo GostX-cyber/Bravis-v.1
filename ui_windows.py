@@ -182,7 +182,8 @@ class Windows:
         if self.win is not None and self.win.winfo_exists():
             self.win.lift()
             return
-        w = self.win = self._toplevel("Bravis settings")
+        assistant_name = str(S.get("assistant_name", "Bravis")).strip() or "Assistant"
+        w = self.win = self._toplevel(f"{assistant_name} settings")
         vars_ = {}
 
         def sv(key, default=""):
@@ -216,18 +217,21 @@ class Windows:
             widget.grid(row=i, column=1, sticky="ew", pady=5, padx=(18, 0))
 
         g = pages["General"]
-        add("General", 0, "What Right Alt does", self._menu(g, sv("mode"), ("command", "dictate", "ask")))
+        name_entry = tk.Entry(g, textvariable=sv("assistant_name", "Bravis"), bg=FIELD, fg=FG,
+                              insertbackground="white", relief="flat", font=self.font, width=22)
+        add("General", 0, "Assistant name", name_entry)
+        add("General", 1, "What Right Alt does", self._menu(g, sv("mode"), ("command", "dictate", "ask")))
         color_names = list(NOTCH_COLORS) + ["Custom"]
         cur = next((n for n, c in NOTCH_COLORS.items() if c == S["notch_color"]), "Custom")
         vars_["_color"] = tk.StringVar(value=cur)
-        add("General", 1, "Notch color", self._menu(g, vars_["_color"], color_names))
-        add("General", 2, "Size", self._menu(g, sv("size"), tuple(SIZES)))
-        add("General", 3, "Show lyrics", self._check(g, bv("show_lyrics")))
-        add("General", 4, "Alerts in the notch", self._check(g, bv("notifications")))
-        add("General", 5, "Remember what I copy", self._check(g, bv("clipboard_history")))
-        add("General", 6, "Show weather (uses internet)", self._check(g, bv("show_weather")))
-        add("General", 7, "Speech recognition", self._menu(g, sv("whisper_model"), ("tiny.en", "base.en", "small.en")))
-        self._label(g, "Speech recognition changes apply the next time Bravis starts.", 8, fg="#6b7280",
+        add("General", 2, "Notch color", self._menu(g, vars_["_color"], color_names))
+        add("General", 3, "Size", self._menu(g, sv("size"), tuple(SIZES)))
+        add("General", 4, "Show lyrics", self._check(g, bv("show_lyrics")))
+        add("General", 5, "Alerts in the notch", self._check(g, bv("notifications")))
+        add("General", 6, "Remember what I copy", self._check(g, bv("clipboard_history")))
+        add("General", 7, "Show weather (uses internet)", self._check(g, bv("show_weather")))
+        add("General", 8, "Speech recognition", self._menu(g, sv("whisper_model"), ("tiny.en", "base.en", "small.en")))
+        self._label(g, "Speech recognition changes apply the next time Bravis starts.", 9, fg="#6b7280",
                     font=self.small).grid(columnspan=2)
 
         a = pages["AI"]
@@ -259,7 +263,7 @@ class Windows:
 
         def test_voice():
             voice.speaker.configure(vars_["voice"].get(), int(rate.get()))
-            voice.say("Hi, I'm Bravis. This is how I sound.")
+            voice.say(f"Hello, I'm {S.get('assistant_name', 'Bravis')}. This is how I sound.")
 
         self._button(vo, "Test voice", test_voice).grid(row=6, column=1, sticky="w", pady=8, padx=(18, 0))
 
