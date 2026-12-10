@@ -139,7 +139,10 @@ PLAN_PROMPT = """You control a Windows PC for the user. Turn their request into 
 {"action":"eyes","style":"round|pixel|happy|visor|bars|demonic|godly|cross|heart|star|diamond|cat"}
 {"action":"customize"}  opens the look customizer
 If the request is a question, or chat that is not an action on the PC, reply with one
-answer step. Use several steps for requests with several parts. Reply with JSON only."""
+answer step. Use several steps for requests with several parts (up to 20). Prefer available
+PC actions over refusing a request. If an operation is unsupported or unsafe, do not invent
+a tool: return an answer step explaining the limitation and a safe alternative. Never claim
+an action succeeded unless the tool result confirms it. Reply with JSON only."""
 
 
 def plan(text, context="", buttons=None):
@@ -149,7 +152,7 @@ def plan(text, context="", buttons=None):
     data = _json(_chat([{"role": "system", "content": system},
                         {"role": "user", "content": text}], json_mode=True, timeout=90))
     if isinstance(data, dict) and isinstance(data.get("steps"), list):
-        return [s for s in data["steps"] if isinstance(s, dict)]
+        return [s for s in data["steps"] if isinstance(s, dict)][:20]
     if isinstance(data, dict) and "action" in data:
         return [data]
     return []
