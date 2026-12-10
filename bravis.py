@@ -279,7 +279,7 @@ def _answer(question, screen, job):
             _add_photo(extras, ref)
             show_answer(data, question, extras)
         else:
-            ui("error", "AI is off. See installer.txt, step 4")
+            ui("error", ai.availability_error() or "AI is unavailable. Check Settings > AI.")
         return
     ui("thinking", "Thinking...")
     photo = {}
