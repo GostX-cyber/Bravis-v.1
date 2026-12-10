@@ -296,6 +296,11 @@ def _answer(question, screen, job):
     try:
         data = ai.answer(question, context=context_line(), screen=text,
                          reference=(ref or {}).get("extract", ""))
+        if lookup_thread:
+            lookup_thread.join(0.25)
+            ref = lookup_result.get("ref")
+            if ref:
+                extras["links"].append((f"Wikipedia: {ref['title']}", ref["url"]))
     except Exception as e:
         if still_wanted(job):
             ui("error", f"AI error: {e}")
