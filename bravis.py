@@ -250,9 +250,10 @@ def show_answer(data, question, extras=None):
 def do_answer(question, screen=False):
     quick = None if screen else knowledge.quick_answer(question)
     if quick:  # maths, the time, the date: exact and instant, no AI needed
-        ui("done", quick)
+        greeting = settings.user_greeting()
+        ui("done", f"{greeting} · {quick}" if greeting else quick)
         if S.get("speak_answers"):
-            voice.say(quick)
+            voice.say(f"{greeting}, {quick}" if greeting else quick)
         return
     job = start_busy()
     try:
@@ -645,7 +646,8 @@ def handle_text(mode, text):
             if reply:
                 ui("done", reply)
                 if S.get("voice_replies", True):
-                    voice.say(reply)
+                    greeting = settings.user_greeting()
+                    voice.say(f"{greeting}, {reply}" if greeting else reply)
     except Exception as e:
         ui("error", f"Error: {e}")
 
