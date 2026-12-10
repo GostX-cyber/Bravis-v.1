@@ -270,16 +270,26 @@ def _answer(question, screen, job):
             text = actions.screen_text()
         except Exception:
             text = ""
-    ui("thinking", "Looking it up..." if not screen else "Thinking...")
-    ref = None if screen else knowledge.lookup(question)
+    ui("thinking", "Thinking..." if screen else "Preparing a quick answer...")
+    ai_ready = ai.available()
+    ref = None
+    lookup_result = {}
+    lookup_thread = None
+    if not screen:
+        lookup_thread = threading.Thread(
+            target=lambda: lookup_result.update(ref=knowledge.lookup(question)), daemon=True)
+        lookup_thread.start()
+        if not ai_ready:
+            lookup_thread.join(1.0)
+            ref = lookup_result.get("ref")
     if not still_wanted(job):
         return
     extras = {"links": []}
     if ref:
         extras["links"].append((f"Wikipedia: {ref['title']}", ref["url"]))
-    if not ai.available():
-        if ref and ref.get("extract"):  # no AI running, but Wikipedia had the answer
-            first = re.split(r"(?<=[.!?])\s", ref["extract"], maxsplit=2)
+    if not ai_ready:
+        if ref and ref.get("extract"):
+            first = re.split(r"(?<=[.!?])\\s", ref["extract"], maxsplit=2)
             data = {"title": ref["title"], "summary": " ".join(first[:2]),
                     "sections": [{"heading": "From Wikipedia", "text": ref["extract"]}]}
             _add_photo(extras, ref)
@@ -294,13 +304,13 @@ def _answer(question, screen, job):
         fetcher = threading.Thread(target=lambda: _add_photo(photo, ref), daemon=True)
         fetcher.start()
     try:
-        data = ai.answer(question, context=context_line(), screen=text,
-                         reference=(ref or {}).get("extract", ""))
-        if lookup_thread:
-            lookup_thread.join(0.25)
+        if lookup_thread and ref is None:
+            lookup_thread.join(0.35)
             ref = lookup_result.get("ref")
             if ref:
                 extras["links"].append((f"Wikipedia: {ref['title']}", ref["url"]))
+        data = ai.answer(question, context=context_line(), screen=text,
+                         reference=(ref or {}).get("extract", ""))
     except Exception as e:
         if still_wanted(job):
             ui("error", f"AI error: {e}")
