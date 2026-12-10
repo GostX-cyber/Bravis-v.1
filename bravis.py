@@ -39,7 +39,7 @@ import knowledge
 import media
 import settings
 import system
-import ui
+import ui as ui_module
 import visuals
 import voice
 from media import fmt
@@ -600,8 +600,8 @@ def visible_buttons(wait=1.0):
 
 
 def main():
-    ui.app = sys.modules[__name__]  # the panel calls back into this module
-    notch = ui.Notch()
+    ui_module.app = sys.modules[__name__]  # the panel calls back into this module
+    notch = ui_module.Notch()
     system.start_monitors(notify, lambda: S.get("clipboard_history", True))
     voice.speaker.configure(S.get("voice"), S.get("voice_rate", 0))
     voice.speaker.start()
