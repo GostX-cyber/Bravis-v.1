@@ -239,8 +239,12 @@ def show_answer(data, question, extras=None):
     subprocess.Popen([sys.executable, os.path.join(HERE, "answer_window.py"), path])
     system.history_add(data.get("title") or question, question, path)
     ui("done", str(data.get("summary") or "Here you go"))
+    greeting = settings.user_greeting()
+    if greeting:
+        ui("done", f"{greeting} · {data.get('summary') or 'Here you go'}")
     if S.get("speak_answers"):
-        voice.say(data.get("speak") or data.get("summary", ""))
+        spoken = data.get("speak") or data.get("summary", "")
+        voice.say(f"{greeting}, {spoken}" if greeting else spoken)
 
 
 def do_answer(question, screen=False):
@@ -786,6 +790,8 @@ def main():
     threading.Thread(target=load_model, daemon=True).start()
     threading.Thread(target=keep_ai_warm, daemon=True).start()
     threading.Thread(target=media.media_thread, daemon=True).start()
+    import music_visualizer
+    music_visualizer.start()
     setup_hotkeys()
     notch.root.mainloop()
 
