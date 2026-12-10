@@ -18,14 +18,30 @@ def using_claude():
     return S.get("brain") == "claude" and bool(str(S.get("anthropic_key") or "").strip())
 
 
-def available():
-    if using_claude():
-        return True
+def availability_error():
+    """Explains why the configured AI backend cannot currently answer requests."""
+    if S.get("brain") == "claude":
+        if not str(S.get("anthropic_key") or "").strip():
+            return "Claude is selected, but its API key is missing. Add it in Settings > AI."
+        return ""
     try:
-        urllib.request.urlopen(OLLAMA + "/api/tags", timeout=2)
-        return True
+        with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=2) as response:
+            data = json.loads(response.read().decode())
     except Exception:
-        return False
+        return "Ollama isn't running. Start Ollama or install it, then try again."
+    wanted = str(S.get("model") or "llama3.2").strip()
+    installed = {
+        str(item.get("name") or item.get("model") or "").strip()
+        for item in data.get("models", [])
+        if isinstance(item, dict)
+    }
+    if wanted not in installed and wanted + ":latest" not in installed:
+        return f"Ollama is running, but '{wanted}' is not installed. Run: ollama pull {wanted}"
+    return ""
+
+
+def available():
+    return not availability_error()
 
 
 def warm_up():
