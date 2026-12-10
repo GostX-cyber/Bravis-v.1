@@ -39,7 +39,7 @@ import knowledge
 import media
 import settings
 import system
-import ui
+import ui as ui_module
 import visuals
 import voice
 from media import fmt
@@ -279,7 +279,7 @@ def _answer(question, screen, job):
             _add_photo(extras, ref)
             show_answer(data, question, extras)
         else:
-            ui("error", "AI is off. See installer.txt, step 4")
+            ui("error", ai.availability_error() or "AI is unavailable. Check Settings > AI.")
         return
     ui("thinking", "Thinking...")
     photo = {}
@@ -600,8 +600,8 @@ def visible_buttons(wait=1.0):
 
 
 def main():
-    ui.app = sys.modules[__name__]  # the panel calls back into this module
-    notch = ui.Notch()
+    ui_module.app = sys.modules[__name__]  # the panel calls back into this module
+    notch = ui_module.Notch()
     system.start_monitors(notify, lambda: S.get("clipboard_history", True))
     voice.speaker.configure(S.get("voice"), S.get("voice_rate", 0))
     voice.speaker.start()
